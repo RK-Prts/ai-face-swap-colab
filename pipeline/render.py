@@ -1,3 +1,4 @@
+"""追蹤車門遮擋、融合臉部並輸出有合成標示的影片。"""
 from scan import *
 from PIL import Image,ImageDraw,ImageFont
 from scipy.ndimage import gaussian_filter1d
