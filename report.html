@@ -1,0 +1,359 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI 換臉與語音生成實作報告｜I’m rich</title>
+<style>body{margin:0;background:#e9eeef;color:#162b39;font:17px/1.85 "Microsoft JhengHei",sans-serif}main{max-width:1000px;margin:auto;background:white;padding:4vw;border-top:8px solid #13766d}h1,h2{line-height:1.4}h1{font-size:clamp(27px,4vw,40px);margin:0}h2{margin-top:2em;color:#12655e;border-bottom:2px solid #bfd8d7;padding-bottom:8px}h1+h2{font-size:18px;margin-top:.9em}a{color:#086566}video,img{width:100%;border-radius:6px}blockquote{margin:1.2em 0;padding:4px 20px;background:#e8f5f3;border-left:4px solid #107268}table{width:100%;border-collapse:collapse;font-size:.94em}th{background:#142c3c;color:white;text-align:left}td,th{padding:9px 12px;border-bottom:1px solid #dbe5e8}tr:nth-child(even){background:#f1f7f6}pre{background:#162c3c;color:white;padding:1em;overflow:auto}body{overflow-wrap:anywhere}h2,h3{break-after:avoid}tr,img,pre{break-inside:avoid}@media print{body{font-size:11pt}main{padding:0}video{display:none}}</style><main><h1>AI 換臉與語音生成實作報告｜「I’m rich」10 秒短片</h1>
+<h2><strong>組員:11325033 蔡慶陞、11325035 劉晉維</strong></h2>
+<p><strong><a href="results/AI-Musk-10s.mp4">▶ 觀看或下載 1080p 成果影片</a></strong>　·　<a href="results/README.md">實驗數據與截圖</a>　·　<a href="face_swap_colab.ipynb">Colab 驗證筆記本</a>　·　<a href="pipeline/README.md">製作程式</a>　·　<a href="#檔案說明">逐檔用途</a></p>
+<video controls playsinline preload="metadata" poster="results/reply.jpg" src="results/AI-Musk-10s.mp4"></video>
+<blockquote>
+<p><strong>AI 合成示範</strong>　我們將《正義聯盟》片段中布魯斯的臉換成馬斯克的樣貌，並以參考聲音合成「I’m rich」。這句台詞來自電影，馬斯克在參考訪談中沒有說過這句話。</p>
+</blockquote>
+<h2>一、目標</h2>
+<p>同一個鏡頭裡有兩張臉，該怎麼只替換回答問題的人？當車門逐漸遮住臉時，如何避免五官浮在車門上？我們選擇約 10 秒的車內對話，保留閃電俠的提問、演員原本的動作與引擎聲，只改動布魯斯的臉和回答。</p>
+<p>這次實驗從三個方向檢查結果。先比較畫面中兩位角色所在區域的變化，再觀察車門遮擋時的臉部邊界，最後比對原片與成片的音訊，檢查換聲是否影響前後台詞與音效。</p>
+<h2>二、環境與素材</h2>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>本次使用內容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>目標影片</td>
+<td><a href="https://www.youtube.com/watch?v=g-r7o7Ec9uA">I AM RICH – JUSTICE LEAGUE</a>，由原檔 00:21.70 起取約 10 秒，保留雙人對話與車輛駛離的鏡頭</td>
+</tr>
+<tr>
+<td>臉部及聲音參考</td>
+<td>世界經濟論壇 <a href="https://commons.wikimedia.org/wiki/File:Leading_Voices_-_Elon_Musk.webm">Leading Voices – Elon Musk</a>，約 28 秒。取第 5、6、11、14、15、19、20 秒的臉部影像，選用第 10.1 至 18.7 秒的聲音作為最終配音參考</td>
+</tr>
+<tr>
+<td>執行環境</td>
+<td>Windows、Python 3.11、Intel Core i5-8400、ONNX Runtime CPU</td>
+</tr>
+<tr>
+<td>主要工具</td>
+<td>OpenCV、NumPy、SciPy、Pillow、sherpa-onnx、FFmpeg，版本見 <a href="requirements.txt">requirements.txt</a></td>
+</tr>
+<tr>
+<td>產出</td>
+<td>1920 × 1080、H.264 影像、AAC 立體聲、MP4 封裝</td>
+</tr>
+</tbody>
+</table>
+<h2>三、模型與參數</h2>
+<p>本實驗使用預訓練模型推論，沒有重新訓練模型。下表列出影響結果的主要設定。</p>
+<table>
+<thead>
+<tr>
+<th>步驟</th>
+<th>方法與參數</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>人臉定位</td>
+<td>YuNet，偵測門檻 0.38</td>
+<td>找出雙眼、鼻尖與兩側嘴角</td>
+</tr>
+<tr>
+<td>身分特徵</td>
+<td>ArcFace，112 × 112</td>
+<td>對七張參考臉及其水平翻轉影像取特徵，再平均與正規化</td>
+</tr>
+<tr>
+<td>臉部替換</td>
+<td>InSwapper，128 × 128</td>
+<td>以參考身分和目標臉生成新影像，沿用目標的角度與表情</td>
+</tr>
+<tr>
+<td>特寫修復</td>
+<td>GFPGAN 1.4，512 × 512</td>
+<td>修復指定影格，混合 76% 修復結果與 24% 原合成臉</td>
+</tr>
+<tr>
+<td>台詞合成</td>
+<td>Pocket TTS，24 kHz 單聲道、8 步推論</td>
+<td>以不同參考段和語氣生成八版，試聽後選用第二版，長 0.64 秒</td>
+</tr>
+<tr>
+<td>混音</td>
+<td>48 kHz，88 至 10,500 Hz 帶通濾波</td>
+<td>調整音量、加入短反射聲，讓回答與車內環境銜接</td>
+</tr>
+</tbody>
+</table>
+<h2>四、執行過程</h2>
+<h3>1. 依鏡位選定人物</h3>
+<p>布魯斯在這段對話的兩個主要鏡位都位於畫面右方。程式先按剪輯點分段，在有效偵測中選取右側人臉，再平滑各段的五點對齊矩陣。若某幀偵測不穩定，就沿用同段最近的有效結果。這項位置規則依賴本片構圖，人物交換座位時必須調整。</p>
+<h3>2. 生成臉部並還原細節</h3>
+<p>先將目標臉旋轉、等比例縮放和平移到固定大小，再加入馬斯克的臉部特徵。正面特寫每隔一幀修復一次，另修復最後一幀。中間影格利用光流對齊鄰幀細節後混合。最後將臉部放回原座標，依周邊膚色調整顏色，保留頭髮、衣領及背景。</p>
+<h3>3. 處理車門遮擋</h3>
+<p>車門關上後，眼睛和鼻尖逐漸消失。程式以最後一張清楚的合成臉為基礎，追蹤下半臉的位移，並利用膚色與深色車門的色差縮小遮罩。第 185 幀起停止貼合，讓鏡頭回到原片。本文與程式均從第 0 幀開始編號。</p>
+<h3>4. 只替換一句回答</h3>
+<p>原片在約 4.7 秒開始回答。我們將 4.62 至 5.43 秒的原音淡出並補入相鄰的車內環境聲，從 4.665 秒加入合成台詞。這次沿用演員嘴部動作，靠調整配音時長與起點對齊，未逐音素重建嘴型。</p>
+<h2>五、實驗結果</h2>
+<h3>影像變化是否集中在目標人物？</h3>
+<p>選取第 116 至 159 幀，共 44 幀正面鏡頭。每幀在兩個等大的固定區域，逐像素比較原片與成片的三個色彩通道，將絕對差值取平均（MAE，範圍 0 至 255）。座標以左上角為原點，右界與下界不計入。</p>
+<table>
+<thead>
+<tr>
+<th>區域</th>
+<th>取樣範圍（x、y）</th>
+<th style="text-align: right;">平均絕對差</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>布魯斯所在區域</td>
+<td>950–1300、180–620</td>
+<td style="text-align: right;"><strong>8.15</strong></td>
+</tr>
+<tr>
+<td>閃電俠所在區域</td>
+<td>430–780、180–620</td>
+<td style="text-align: right;"><strong>2.20</strong></td>
+</tr>
+</tbody>
+</table>
+<p>布魯斯所在區域的平均變化約為另一區的 <strong>3.7 倍</strong>。畫面重新編碼會讓未換臉的區域也產生差值。這項測量用來檢查變動位置，不能判定合成臉與本人有多像。<a href="results/regions.csv">查看 44 幀數據</a></p>
+<h3>哪一段聲音被替換？</h3>
+<p>將原片與成片音軌解碼為 48 kHz 單聲道，依相同起訖時間計算波形的皮爾森相關係數。數值越接近 1，兩段波形的同步變化越一致。</p>
+<table>
+<thead>
+<tr>
+<th>音訊片段</th>
+<th>成片時間</th>
+<th style="text-align: right;">波形相關係數</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>閃電俠提問</td>
+<td>2.00–3.70 秒</td>
+<td style="text-align: right;">0.99995</td>
+</tr>
+<tr>
+<td>布魯斯回答</td>
+<td>4.70–5.25 秒</td>
+<td style="text-align: right;">−0.06289</td>
+</tr>
+<tr>
+<td>車輛引擎聲</td>
+<td>6.50–9.50 秒</td>
+<td style="text-align: right;">0.99992</td>
+</tr>
+</tbody>
+</table>
+<p>提問與引擎聲高度一致，回答段的相關係數接近零，符合只更換回答的目標。這組數據無法評估音色相似度，仍需另外進行聽感測試。<a href="results/audio.csv">音訊數據</a></p>
+<h3>成片完整性</h3>
+<p>逐幀解碼得到 <strong>299 幀</strong>，幀率 29.97003 fps，影像長 9.97663 秒，音軌長 10.000 秒。兩者相差約 23 毫秒，小於一幀的時間。這可檢查整體長度，局部嘴型仍須逐段觀察。<a href="results/validation.json">驗證紀錄與檔案雜湊</a></p>
+<h2>六、測試畫面與判讀</h2>
+<table>
+<thead>
+<tr>
+<th>原片，第 130 幀</th>
+<th>AI 合成，第 130 幀</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img alt="原片正面特寫" src="results/original.jpg" /></td>
+<td><img alt="合成正面特寫" src="results/portrait.jpg" /></td>
+</tr>
+</tbody>
+</table>
+<p><strong>約 4.34 秒</strong>　右側角色的眉眼、鼻形與臉頰輪廓有變化，左側人物仍維持原本的前景失焦效果。髮型與下巴部分鬍渣仍來自原角色。</p>
+<table>
+<thead>
+<tr>
+<th>側臉，第 60 幀</th>
+<th>車門遮擋，第 175 幀</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img alt="側臉鏡頭" src="results/profile.jpg" /></td>
+<td><img alt="車門遮住部分臉部" src="results/door.jpg" /></td>
+</tr>
+</tbody>
+</table>
+<p><strong>約 2.00 秒與 5.84 秒</strong>　側臉原本就不在焦點上，五官辨識度低於正面。右圖車門遮住上半臉時，仍能看見下半臉。播放時可特別檢查遮罩是否跨過車門邊緣。</p>
+<h2>七、結論</h2>
+<p>本片能在同一段對話中保留提問者和車輛音效，替換回答者的臉及聲音。實驗最明顯的限制出現在遮擋與側臉。若只靠五點定位，車門遮住眼睛後，臉的位置就不容易估計。本片以短時間追蹤與膚色判斷處理，遇到不同光線或膚色相近的前景仍可能失效。</p>
+<p>後續可加入臉部分割與跨鏡頭追蹤，並透過匿名盲測分別評估身分相似度、聲音自然度與嘴型同步。影片全程標示 AI 合成，僅作課堂技術示範。分享時應保留原始出處與合成標示，並確認素材使用範圍。</p>
+<h2 id="檔案說明">檔案說明</h2>
+<h3>報告與執行環境</h3>
+<table>
+<thead>
+<tr>
+<th>檔案</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href=".gitignore">.gitignore</a></td>
+<td>排除下載原片、訪談素材、特徵向量和工作快取</td>
+</tr>
+<tr>
+<td><a href="README.md">README.md</a></td>
+<td>人工智慧期末報告｜馬斯克 AI 換臉與「I’m rich」合成配音</td>
+</tr>
+<tr>
+<td><a href="face_swap_colab.ipynb">face_swap_colab.ipynb</a></td>
+<td>在 Colab 檢查成片規格、播放影片與查看關鍵影格</td>
+</tr>
+<tr>
+<td><a href="report.html">report.html</a></td>
+<td>離線閱讀 10 秒換臉實驗報告並播放成片</td>
+</tr>
+<tr>
+<td><a href="requirements.txt">requirements.txt</a></td>
+<td>指定本機換臉、配音與驗證所需 Python 套件版本</td>
+</tr>
+<tr>
+<td><a href="verify.py">verify.py</a></td>
+<td>逐幀驗證成片，提供原片時可重算影音差異</td>
+</tr>
+</tbody>
+</table>
+<h3>成果影片與實驗數據</h3>
+<table>
+<thead>
+<tr>
+<th>檔案</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="results/AI-Musk-10s.mp4">results/AI-Musk-10s.mp4</a></td>
+<td>完整成片｜馬斯克 AI 換臉與合成配音，10 秒 1080p</td>
+</tr>
+<tr>
+<td><a href="results/README.md">results/README.md</a></td>
+<td>收錄 10 秒成片、換臉前後對照及影音測試數據</td>
+</tr>
+<tr>
+<td><a href="results/audio.csv">results/audio.csv</a></td>
+<td>比較提問、回答與引擎聲的原片及成片波形</td>
+</tr>
+<tr>
+<td><a href="results/door.jpg">results/door.jpg</a></td>
+<td>遮擋檢查｜第 175 幀的車門與臉部邊界</td>
+</tr>
+<tr>
+<td><a href="results/original.jpg">results/original.jpg</a></td>
+<td>原片對照｜第 130 幀的布魯斯正面特寫</td>
+</tr>
+<tr>
+<td><a href="results/portrait.jpg">results/portrait.jpg</a></td>
+<td>換臉對照｜第 130 幀的合成正面特寫</td>
+</tr>
+<tr>
+<td><a href="results/profile.jpg">results/profile.jpg</a></td>
+<td>側臉檢查｜第 60 幀的雙人鏡頭</td>
+</tr>
+<tr>
+<td><a href="results/regions.csv">results/regions.csv</a></td>
+<td>記錄 44 幀雙人特寫的區域平均絕對差</td>
+</tr>
+<tr>
+<td><a href="results/reply.jpg">results/reply.jpg</a></td>
+<td>回答特寫｜第 148 幀的合成台詞畫面</td>
+</tr>
+<tr>
+<td><a href="results/validation.json">results/validation.json</a></td>
+<td>記錄影片尺寸、影格數、影音長度與檔案雜湊</td>
+</tr>
+</tbody>
+</table>
+<h3>換臉及配音程式</h3>
+<table>
+<thead>
+<tr>
+<th>檔案</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="pipeline/README.md">pipeline/README.md</a></td>
+<td>整理本機換臉、語音合成與混音流程</td>
+</tr>
+<tr>
+<td><a href="pipeline/cache.py">pipeline/cache.py</a></td>
+<td>逐幀保存合成臉及對齊參數供後續處理</td>
+</tr>
+<tr>
+<td><a href="pipeline/detail.py">pipeline/detail.py</a></td>
+<td>選取正面特寫影格並儲存修復結果</td>
+</tr>
+<tr>
+<td><a href="pipeline/enh.py">pipeline/enh.py</a></td>
+<td>透過 GFPGAN 修復正面臉部細節</td>
+</tr>
+<tr>
+<td><a href="pipeline/mix.py">pipeline/mix.py</a></td>
+<td>將選定台詞與原片環境聲混音</td>
+</tr>
+<tr>
+<td><a href="pipeline/prepare.py">pipeline/prepare.py</a></td>
+<td>解碼原音軌並讀取換臉模型的特徵投影矩陣</td>
+</tr>
+<tr>
+<td><a href="pipeline/render.py">pipeline/render.py</a></td>
+<td>追蹤車門遮擋、融合臉部並輸出有合成標示的影片</td>
+</tr>
+<tr>
+<td><a href="pipeline/scan.py">pipeline/scan.py</a></td>
+<td>偵測原片五官並擷取訪談參考畫面</td>
+</tr>
+<tr>
+<td><a href="pipeline/speech.py">pipeline/speech.py</a></td>
+<td>參考英文訪談合成八版回答台詞</td>
+</tr>
+<tr>
+<td><a href="pipeline/swap.py">pipeline/swap.py</a></td>
+<td>擷取 ArcFace 身分特徵並用 InSwapper 替換臉部</td>
+</tr>
+</tbody>
+</table>
+<h3>人臉偵測模型</h3>
+<table>
+<thead>
+<tr>
+<th>檔案</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="models/LICENSE-YuNet">models/LICENSE-YuNet</a></td>
+<td>列出 YuNet 模型的 MIT 授權條款</td>
+</tr>
+<tr>
+<td><a href="models/yunet.onnx">models/yunet.onnx</a></td>
+<td>偵測人臉並定位雙眼、鼻尖與兩側嘴角</td>
+</tr>
+</tbody>
+</table>
+<h2>如何重現</h2>
+<ol>
+<li><strong>播放影片</strong>　開啟頁首的 MP4 連結。若 GitHub 未顯示播放器，請下載後開啟。</li>
+<li><strong>核對結果</strong>　在專案根目錄執行下方指令，或將筆記本上傳到 <a href="https://colab.research.google.com/">Google Colab</a>，依提示選取成片。只有成片時，可核對尺寸、影格數、音訊長度與截圖。</li>
+<li><strong>重新製作</strong>　請參閱<a href="pipeline/README.md">本機製作流程</a>。專案未附電影原片、訪談原檔、個人特徵向量或大型權重。重新生成配音時，音長與語氣可能改變。</li>
+</ol>
+<pre><code class="language-powershell">python -m pip install -r requirements.txt
+python verify.py
+# 若備有同時間軸、同尺寸的原始片段，可重算兩份 CSV
+python verify.py justice-league-10s.mp4
+</code></pre>
+<h2>參考資料與素材來源</h2>
+<ul>
+<li><a href="https://www.toolify.ai/tw/ai-news-tw/ai%E6%8F%9B%E8%87%89%E6%8A%80%E8%A1%93%E6%95%99%E5%AD%B8%E8%BC%95%E9%AC%86%E8%A3%BD%E4%BD%9Cdeepfake%E5%BD%B1%E7%89%87%E8%88%87ai%E8%AA%9E%E9%9F%B3%E7%94%9F%E6%88%90-3398320">Toolify 換臉及語音生成教學</a>、<a href="https://github.com/RK-Prts/yolo-colab">課程報告格式範例</a>。</li>
+<li>電影片段取自 <a href="https://www.youtube.com/watch?v=g-r7o7Ec9uA">alexs 上傳的 I AM RICH – JUSTICE LEAGUE</a>，電影與角色權利歸原權利人所有。</li>
+<li><a href="https://commons.wikimedia.org/wiki/File:Leading_Voices_-_Elon_Musk.webm">World Economic Forum，Leading Voices – Elon Musk</a>，<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。本組擷取臉部及聲音特徵，改作為合成影像與配音。</li>
+<li><a href="https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet">OpenCV YuNet</a>、<a href="https://github.com/deepinsight/insightface">InsightFace</a>、<a href="https://github.com/TencentARC/GFPGAN">GFPGAN</a>、<a href="https://github.com/kyutai-labs/pocket-tts">Pocket TTS</a>、<a href="https://github.com/k2-fsa/sherpa-onnx">sherpa-onnx</a>。</li>
+</ul></main></html>

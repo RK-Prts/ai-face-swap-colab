@@ -1,0 +1,4 @@
+segment,start_s,end_s,waveform_correlation
+question,2,3.7,0.99995
+reply,4.7,5.25,-0.06289
+engine,6.5,9.5,0.99992
