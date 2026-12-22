@@ -4,7 +4,7 @@ from pathlib import Path
 clip='justice-league-10s.mp4'
 musk='Leading_Voices_-_Elon_Musk.webm'
 exe=ff.get_ffmpeg_exe()
-det=c.FaceDetectorYN.create('../../models/yunet.onnx','',(640,640),.38)
+det=c.FaceDetectorYN.create('../models/yunet.onnx','',(640,640),.38)
 def faces(a,scale=.5):
     b=c.resize(a,None,fx=scale,fy=scale)
     det.setInputSize(b.shape[1::-1])
