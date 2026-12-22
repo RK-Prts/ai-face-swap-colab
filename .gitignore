@@ -1,8 +1,6 @@
 # 排除虛擬環境、快取、影音暫存檔與壓縮檔
 __pycache__/
 .venv/
-results/edit.mp4
-results/sound.pcm
 *.zip
 
 # 原始素材、本機播放副本及模型快取
