@@ -1,3 +1,4 @@
+"""逐幀保存合成臉及對齊參數供後續處理。"""
 import onnxruntime as ort
 ort.set_default_logger_severity(3)
 from swap import *
