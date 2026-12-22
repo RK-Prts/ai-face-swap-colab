@@ -1,4 +1,4 @@
-# Python 3.11 • Windows CPU
+# 本機換臉、配音與驗證環境（Python 3.11、Windows CPU）
 numpy==2.4.6
 opencv-python-headless==5.1.0.95
 imageio-ffmpeg==0.8.2
