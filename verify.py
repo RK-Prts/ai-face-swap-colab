@@ -6,6 +6,7 @@ import imageio_ffmpeg as ff
 import numpy as np
 
 folder = Path("results")
+shots = Path("screenshots")
 movie = folder / "AI-Musk-10s.mp4"
 def decode_audio(path):
     raw = subprocess.check_output([ff.get_ffmpeg_exe(), "-v", "error", "-xerror",
@@ -13,6 +14,7 @@ def decode_audio(path):
     return np.frombuffer(raw, dtype="<f4")
 
 def run(reference=None):
+    shots.mkdir(exist_ok=True)
     cap = cv.VideoCapture(str(movie))
     fps = cap.get(cv.CAP_PROP_FPS)
     assert abs(fps - 30000/1001) < .001
@@ -33,9 +35,9 @@ def run(reference=None):
                 samples.append((i,round(i/fps,4),round(delta[180:620,950:1300].mean(),4),
                                 round(delta[180:620,430:780].mean(),4)))
         if i in for_frame:
-            cv.imwrite(str(folder/(for_frame[i]+".jpg")),frame,[cv.IMWRITE_JPEG_QUALITY,93])
+            cv.imwrite(str(shots/(for_frame[i]+".jpg")),frame,[cv.IMWRITE_JPEG_QUALITY,93])
             if i==130 and original:
-                cv.imwrite(str(folder/"original.jpg"),before,[cv.IMWRITE_JPEG_QUALITY,93])
+                cv.imwrite(str(shots/"original.jpg"),before,[cv.IMWRITE_JPEG_QUALITY,93])
         i += 1
     cap.release()
     assert i == 299
