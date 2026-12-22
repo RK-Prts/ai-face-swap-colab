@@ -1,3 +1,4 @@
+"""偵測原片五官並擷取訪談參考畫面。"""
 import cv2 as c,numpy as np, subprocess as sp, imageio_ffmpeg as ff
 from pathlib import Path
 clip='justice-league-10s.mp4'
