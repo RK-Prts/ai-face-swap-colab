@@ -2,7 +2,7 @@
 
 ## **組員:11325033 蔡慶陞、11325035 劉晉維**
 
-**[▶ 觀看或下載 1080p 成果影片](results/AI-Musk-10s.mp4)**　·　[實驗數據](results/)　·　[成果截圖](screenshots/)　·　[Colab 驗證筆記本](face_swap_colab.ipynb)　·　[製作程式](pipeline/)　·　[逐檔用途](#檔案說明)
+**[▶ 觀看 10 秒成片](results/AI-Musk-10s.mp4)**　·　[分階段程式與輸出](pipeline/stages.ipynb)　·　[執行截圖](screenshots/)　·　[在 Colab 驗證成片](https://colab.research.google.com/github/RK-Prts/ai-face-swap-colab/blob/main/face_swap_colab.ipynb)
 
 ![車內回答台詞的合成畫面，左上方標明 AI 換臉與合成配音](screenshots/reply.jpg)
 
@@ -21,7 +21,7 @@
 | 目標影片 | [I AM RICH – JUSTICE LEAGUE](https://www.youtube.com/watch?v=g-r7o7Ec9uA)，由原檔 00:21.70 起取約 10 秒，保留雙人對話與車輛駛離的鏡頭 |
 | 臉部及聲音參考 | 世界經濟論壇 [Leading Voices – Elon Musk](https://commons.wikimedia.org/wiki/File:Leading_Voices_-_Elon_Musk.webm)，約 28 秒。取第 5、6、11、14、15、19、20 秒的臉部影像，選用第 10.1 至 18.7 秒的聲音作為最終配音參考 |
 | 執行環境 | Windows、Python 3.11、Intel Core i5-8400、ONNX Runtime CPU |
-| 主要工具 | OpenCV、NumPy、SciPy、Pillow、sherpa-onnx、FFmpeg，版本見 [requirements.txt](requirements.txt) |
+| 主要工具 | OpenCV、NumPy、SciPy、Pillow、sherpa-onnx、FFmpeg，版本見 [requirements.txt](pipeline/requirements.txt) |
 | 產出 | 1920 × 1080、H.264 影像、AAC 立體聲、MP4 封裝 |
 
 ## 三、模型與參數
@@ -39,25 +39,59 @@
 
 ## 四、執行過程
 
-### 1. 依鏡位選定人物
+以下截圖取自本機執行的 [Jupyter 筆記本](pipeline/stages.ipynb)。我們用原始片段重跑代表性影格與配音，並讀取製作時保存的中間結果和成片進行核對。每張圖上半部是程式碼，下半部是該次執行的輸出。
 
-布魯斯在這段對話的兩個主要鏡位都位於畫面右方。程式先按剪輯點分段，在有效偵測中選取右側人臉，再平滑各段的五點對齊矩陣。若某幀偵測不穩定，就沿用同段最近的有效結果。這項位置規則依賴本片構圖，人物交換座位時必須調整。
+### 01　檢查執行環境與輸入影片
 
-### 2. 生成臉部並還原細節
+先讀取影片，確認輸入為 1920 × 1080、299 幀、每秒約 29.97 幀。模型以 CPU 執行。
 
-先將目標臉旋轉、等比例縮放和平移到固定大小，再加入馬斯克的臉部特徵。正面特寫每隔一幀修復一次，另修復最後一幀。中間影格利用光流對齊鄰幀細節後混合。最後將臉部放回原座標，依周邊膚色調整顏色，保留頭髮、衣領及背景。
+![01　檢查執行環境與輸入影片](screenshots/01_environment.png)
 
-### 3. 處理車門遮擋
+### 02　偵測兩張臉，選取右側人物
 
-車門關上後，眼睛和鼻尖逐漸消失。程式以最後一張清楚的合成臉為基礎，追蹤下半臉的位移，並利用膚色與深色車門的色差縮小遮罩。第 185 幀起停止貼合，讓鏡頭回到原片。本文與程式均從第 0 幀開始編號。
+第 130 幀偵測到兩張臉。這段對話的兩個主要鏡位中，布魯斯都在右側，因此依人臉框的橫座標選人。綠框標示目標，黃點標出雙眼、鼻尖及兩側嘴角。若角色交換位置，這條規則也需要調整。
 
-### 4. 只替換一句回答
+![02　偵測兩張臉，選取右側人物](screenshots/02_detection.png)
 
-原片在約 4.7 秒開始回答。我們將 4.62 至 5.43 秒的原音淡出並補入相鄰的車內環境聲，從 4.665 秒加入合成台詞。這次沿用演員嘴部動作，靠調整配音時長與起點對齊，未逐音素重建嘴型。
+### 03　擷取身分特徵並生成合成臉
+
+將目標臉依五點旋轉、縮放及平移，再用七張參考臉與其翻轉影像建立 512 維身分向量。右圖是重新推論的結果，與先前保存的第 130 幀合成臉逐像素一致。
+
+![03　擷取身分特徵並生成合成臉](screenshots/03_swap.png)
+
+### 04　修復正面特寫並混合細節
+
+左圖是將 128 × 128 的臉直接放大，中圖是 GFPGAN 修復結果，右圖保留 24% 放大影像並混入 76% 修復結果。成片在正面鏡頭每隔一幀修復一次，中間幀以光流對齊相鄰畫面的細節。
+
+![04　修復正面特寫並混合細節](screenshots/04_restoration.png)
+
+### 05　追蹤下半臉並避開車門
+
+車門逐漸遮住眼睛後，改用下半臉的位移更新位置，再根據膚色和車門的色差縮小遮罩。從第 165 幀追蹤到第 175 幀，水平位移約 31.1 像素、垂直位移約 −12.0 像素。第 185 幀起停止貼合。
+
+![05　追蹤下半臉並避開車門](screenshots/05_occlusion.png)
+
+### 06　以英文訪談試算合成台詞
+
+用訪談第 10.1 秒起的 8.6 秒聲音作參考，重新合成一句「I’m rich」。下方同時列出原製作時八個版本的長度。成片採用第二版 v1.wav，長 0.64 秒。
+
+![06　以英文訪談試算合成台詞](screenshots/06_speech.png)
+
+### 07　處理聲音與定位混音區間
+
+將聲音重取樣至 48 kHz，濾掉部分低頻和高頻。原音在 4.62 至 5.43 秒間以鄰近環境聲銜接，從 4.665 秒放入台詞。畫面沿用演員原本的嘴部動作，未逐音素重建嘴型。完整混音程式見 [mix.py](pipeline/mix.py)。
+
+![07　處理聲音與定位混音區間](screenshots/07_mix.png)
+
+### 08　檢查成片與 AI 合成標示
+
+[render.py](pipeline/render.py) 將新臉融合回原片並加上 AI 標示。逐幀解碼成片後，檢查第 148 幀的字幕標示、影格數與檔案雜湊，確認展示片與驗證紀錄一致。
+
+![08　檢查成片與 AI 合成標示](screenshots/08_video.png)
 
 ## 五、實驗結果
 
-### 影像變化是否集中在目標人物？
+### 09　影像變化是否集中在目標人物？
 
 選取第 116 至 159 幀，共 44 幀正面鏡頭。每幀在兩個等大的固定區域，逐像素比較原片與成片的三個色彩通道，將絕對差值取平均（MAE，範圍 0 至 255）。座標以左上角為原點，右界與下界不計入。
 
@@ -68,7 +102,9 @@
 
 布魯斯所在區域的平均變化約為另一區的 **3.7 倍**。畫面重新編碼會讓未換臉的區域也產生差值。這項測量用來檢查變動位置，不能判定合成臉與本人有多像。[查看 44 幀數據](results/regions.csv)
 
-### 哪一段聲音被替換？
+![09　重算兩位角色的影像差異](screenshots/09_regions.png)
+
+### 10　哪一段聲音被替換？
 
 將原片與成片音軌解碼為 48 kHz 單聲道，依相同起訖時間計算波形的皮爾森相關係數。數值越接近 1，兩段波形的同步變化越一致。
 
@@ -79,6 +115,8 @@
 | 車輛引擎聲 | 6.50–9.50 秒 | 0.99992 |
 
 提問與引擎聲高度一致，回答段的相關係數接近零，符合只更換回答的目標。這組數據無法評估音色相似度，仍需另外進行聽感測試。[音訊數據](results/audio.csv)
+
+![10　核對提問、回答與引擎聲](screenshots/10_audio.png)
 
 ### 成片完整性
 
@@ -106,59 +144,12 @@
 
 ## 檔案說明
 
-### 報告與執行環境
-
-| 檔案 | 用途 |
+| 檔案或資料夾 | 用途 |
 |---|---|
-| [.gitignore](.gitignore) | 排除下載原片、訪談素材、特徵向量和工作快取 |
-| [README.md](README.md) | 人工智慧期末報告｜馬斯克 AI 換臉與「I’m rich」合成配音 |
-| [face_swap_colab.ipynb](face_swap_colab.ipynb) | 在 Colab 檢查成片規格、播放影片與查看關鍵影格 |
-| [report.html](report.html) | 離線閱讀 10 秒換臉實驗報告並播放成片 |
-| [requirements.txt](requirements.txt) | 指定本機換臉、配音與驗證所需 Python 套件版本 |
-| [verify.py](verify.py) | 逐幀驗證成片，提供原片時可重算影音差異 |
-
-### 成果影片與實驗數據
-
-| 檔案 | 用途 |
-|---|---|
-| [results/AI-Musk-10s.mp4](results/AI-Musk-10s.mp4) | 完整成片｜馬斯克 AI 換臉與合成配音，10 秒 1080p |
-| [results/README.md](results/README.md) | 收錄 10 秒成片與影音測試數據 |
-| [results/audio.csv](results/audio.csv) | 比較提問、回答與引擎聲的原片及成片波形 |
-| [results/regions.csv](results/regions.csv) | 記錄 44 幀雙人特寫的區域平均絕對差 |
-| [results/validation.json](results/validation.json) | 記錄影片尺寸、影格數、影音長度與檔案雜湊 |
-
-### 成果截圖
-
-| 檔案 | 用途 |
-|---|---|
-| [screenshots/README.md](screenshots/README.md) | 對照原片與合成畫面，檢視側臉、回答及車門遮擋 |
-| [screenshots/door.jpg](screenshots/door.jpg) | 遮擋檢查｜第 175 幀的車門與臉部邊界 |
-| [screenshots/original.jpg](screenshots/original.jpg) | 原片對照｜第 130 幀的布魯斯正面特寫 |
-| [screenshots/portrait.jpg](screenshots/portrait.jpg) | 換臉對照｜第 130 幀的合成正面特寫 |
-| [screenshots/profile.jpg](screenshots/profile.jpg) | 側臉檢查｜第 60 幀的雙人鏡頭 |
-| [screenshots/reply.jpg](screenshots/reply.jpg) | 回答特寫｜第 148 幀的合成台詞畫面 |
-
-### 換臉及配音程式
-
-| 檔案 | 用途 |
-|---|---|
-| [pipeline/README.md](pipeline/README.md) | 整理本機換臉、語音合成與混音流程 |
-| [pipeline/cache.py](pipeline/cache.py) | 逐幀保存合成臉及對齊參數供後續處理 |
-| [pipeline/detail.py](pipeline/detail.py) | 選取正面特寫影格並儲存修復結果 |
-| [pipeline/enh.py](pipeline/enh.py) | 透過 GFPGAN 修復正面臉部細節 |
-| [pipeline/mix.py](pipeline/mix.py) | 將選定台詞與原片環境聲混音 |
-| [pipeline/prepare.py](pipeline/prepare.py) | 解碼原音軌並讀取換臉模型的特徵投影矩陣 |
-| [pipeline/render.py](pipeline/render.py) | 追蹤車門遮擋、融合臉部並輸出有合成標示的影片 |
-| [pipeline/scan.py](pipeline/scan.py) | 偵測原片五官並擷取訪談參考畫面 |
-| [pipeline/speech.py](pipeline/speech.py) | 參考英文訪談合成八版回答台詞 |
-| [pipeline/swap.py](pipeline/swap.py) | 擷取 ArcFace 身分特徵並用 InSwapper 替換臉部 |
-
-### 人臉偵測模型
-
-| 檔案 | 用途 |
-|---|---|
-| [models/LICENSE-YuNet](models/LICENSE-YuNet) | 列出 YuNet 模型的 MIT 授權條款 |
-| [models/yunet.onnx](models/yunet.onnx) | 偵測人臉並定位雙眼、鼻尖與兩側嘴角 |
+| [face_swap_colab.ipynb](face_swap_colab.ipynb) | 上傳成片，驗證影音規格並播放 |
+| [pipeline/](pipeline/) | 製作程式、已執行筆記本、環境設定與 YuNet 模型 |
+| [results/](results/) | 10 秒 MP4、實驗數據與[離線報告](results/report.html) |
+| [screenshots/](screenshots/) | 十個階段的程式與輸出，另附五張影片對照圖 |
 
 ## 如何重現
 
@@ -167,10 +158,10 @@
 3. **重新製作**　請參閱[本機製作流程](pipeline/README.md)。專案未附電影原片、訪談原檔、個人特徵向量或大型權重。重新生成配音時，音長與語氣可能改變。
 
 ```powershell
-python -m pip install -r requirements.txt
-python verify.py
+python -m pip install -r pipeline/requirements.txt
+python pipeline/verify.py
 # 若備有同時間軸、同尺寸的原始片段，可重算兩份 CSV
-python verify.py justice-league-10s.mp4
+python pipeline/verify.py justice-league-10s.mp4
 ```
 
 ## 參考資料與素材來源
