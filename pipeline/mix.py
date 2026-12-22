@@ -1,3 +1,4 @@
+"""將選定台詞與原片環境聲混音。"""
 import numpy as np,soundfile as sf
 from scipy import signal
 a=np.load('orig.npy')
