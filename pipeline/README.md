@@ -1,10 +1,16 @@
 # 10 秒短片製作紀錄
 
-程式針對本次鏡位、剪輯點與片長設計。若只需驗證成片，請用專案根目錄的 [verify.py](../verify.py)。驗證截圖會寫入 [screenshots/](../screenshots/)。以下流程須自備可使用的原始素材及權重。請勿把個人臉部特徵、語音或模型快取提交至 GitHub。
+程式針對本次鏡位、剪輯點與片長設計。若只需驗證成片，請用[verify.py](verify.py)。驗證截圖會寫入 [screenshots/](../screenshots/)。以下流程須自備可使用的原始素材及權重。請勿把個人臉部特徵、語音或模型快取提交至 GitHub。
+
+## 分階段執行紀錄
+
+[stages.ipynb](stages.ipynb) 已保存十個階段的程式碼與輸出，可直接開啟閱讀。[截圖索引](../screenshots/) 也收錄了同一組結果。這份筆記本使用本機製作時產生的快取。若要重新執行，先完成下方製作流程，再於同一 Python 環境安裝 ipykernel，從 pipeline 目錄開啟筆記本。請只載入自己產生的工作檔。
+
+從專案根目錄執行 `python pipeline/verify.py` 即可單獨檢查已繳交的影片。
 
 ## 本機準備
 
-在 Windows 使用 Python 3.11，安裝根目錄的 requirements.txt，並確認已安裝微軟正黑體。建立空白的 `pipeline/work/`，將下列材料放在其中。
+在 Windows 使用 Python 3.11，安裝 [requirements.txt](requirements.txt) 中的套件，並確認已安裝微軟正黑體。建立空白的 `pipeline/work/`，將下列材料放在其中。
 
 | 檔案 | 本次輸入 |
 |---|---|
@@ -14,7 +20,7 @@
 | restore.onnx | 同一發行頁的 gfpgan_1.4.onnx，下載後改名 |
 | sherpa-onnx-pocket-tts-int8-2026-01-26/ | [Pocket TTS 模型包](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models)解壓後的資料夾 |
 
-YuNet 沿用本儲存庫 [models/yunet.onnx](../models/yunet.onnx) 和[授權檔](../models/LICENSE-YuNet)。每次更換素材或權重請使用新的工作資料夾，避免沿用前一次的特徵。重跑會改寫工作資料夾內的同名輸出。
+YuNet 沿用本儲存庫 [models/yunet.onnx](models/yunet.onnx) 和[授權檔](models/LICENSE-YuNet)。每次更換素材或權重請使用新的工作資料夾，避免沿用前一次的特徵。重跑會改寫工作資料夾內的同名輸出。
 
 ## 依序執行
 
