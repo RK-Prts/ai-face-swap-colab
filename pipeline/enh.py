@@ -1,3 +1,4 @@
+"""透過 GFPGAN 修復正面臉部細節。"""
 import numpy as np, cv2 as c,onnxruntime as o,time
 o.set_default_logger_severity(3)
 opts=o.SessionOptions();opts.intra_op_num_threads=3
