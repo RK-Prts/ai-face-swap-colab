@@ -1,3 +1,4 @@
+"""參考英文訪談合成八版回答台詞。"""
 from scan import *
 import soundfile as sf, sherpa_onnx as s
 def wav(path,t,d):
