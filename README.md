@@ -2,9 +2,9 @@
 
 ## **組員:11325033 蔡慶陞、11325035 劉晉維**
 
-**[▶ 觀看或下載 1080p 成果影片](results/AI-Musk-10s.mp4)**　·　[實驗數據與截圖](results/)　·　[Colab 驗證筆記本](face_swap_colab.ipynb)　·　[製作程式](pipeline/)　·　[逐檔用途](#檔案說明)
+**[▶ 觀看或下載 1080p 成果影片](results/AI-Musk-10s.mp4)**　·　[實驗數據](results/)　·　[成果截圖](screenshots/)　·　[Colab 驗證筆記本](face_swap_colab.ipynb)　·　[製作程式](pipeline/)　·　[逐檔用途](#檔案說明)
 
-![車內回答台詞的合成畫面，左上方標明 AI 換臉與合成配音](results/reply.jpg)
+![車內回答台詞的合成畫面，左上方標明 AI 換臉與合成配音](screenshots/reply.jpg)
 
 > **AI 合成示範**　我們將《正義聯盟》片段中布魯斯的臉換成馬斯克的樣貌，並以參考聲音合成「I’m rich」。這句台詞來自電影，馬斯克在參考訪談中沒有說過這句話。
 
@@ -88,13 +88,13 @@
 
 | 原片，第 130 幀 | AI 合成，第 130 幀 |
 |---|---|
-| ![原片正面特寫](results/original.jpg) | ![合成正面特寫](results/portrait.jpg) |
+| ![原片正面特寫](screenshots/original.jpg) | ![合成正面特寫](screenshots/portrait.jpg) |
 
 **約 4.34 秒**　右側角色的眉眼、鼻形與臉頰輪廓有變化，左側人物仍維持原本的前景失焦效果。髮型與下巴部分鬍渣仍來自原角色。
 
 | 側臉，第 60 幀 | 車門遮擋，第 175 幀 |
 |---|---|
-| ![側臉鏡頭](results/profile.jpg) | ![車門遮住部分臉部](results/door.jpg) |
+| ![側臉鏡頭](screenshots/profile.jpg) | ![車門遮住部分臉部](screenshots/door.jpg) |
 
 **約 2.00 秒與 5.84 秒**　側臉原本就不在焦點上，五官辨識度低於正面。右圖車門遮住上半臉時，仍能看見下半臉。播放時可特別檢查遮罩是否跨過車門邊緣。
 
@@ -122,15 +122,21 @@
 | 檔案 | 用途 |
 |---|---|
 | [results/AI-Musk-10s.mp4](results/AI-Musk-10s.mp4) | 完整成片｜馬斯克 AI 換臉與合成配音，10 秒 1080p |
-| [results/README.md](results/README.md) | 收錄 10 秒成片、換臉前後對照及影音測試數據 |
+| [results/README.md](results/README.md) | 收錄 10 秒成片與影音測試數據 |
 | [results/audio.csv](results/audio.csv) | 比較提問、回答與引擎聲的原片及成片波形 |
-| [results/door.jpg](results/door.jpg) | 遮擋檢查｜第 175 幀的車門與臉部邊界 |
-| [results/original.jpg](results/original.jpg) | 原片對照｜第 130 幀的布魯斯正面特寫 |
-| [results/portrait.jpg](results/portrait.jpg) | 換臉對照｜第 130 幀的合成正面特寫 |
-| [results/profile.jpg](results/profile.jpg) | 側臉檢查｜第 60 幀的雙人鏡頭 |
 | [results/regions.csv](results/regions.csv) | 記錄 44 幀雙人特寫的區域平均絕對差 |
-| [results/reply.jpg](results/reply.jpg) | 回答特寫｜第 148 幀的合成台詞畫面 |
 | [results/validation.json](results/validation.json) | 記錄影片尺寸、影格數、影音長度與檔案雜湊 |
+
+### 成果截圖
+
+| 檔案 | 用途 |
+|---|---|
+| [screenshots/README.md](screenshots/README.md) | 對照原片與合成畫面，檢視側臉、回答及車門遮擋 |
+| [screenshots/door.jpg](screenshots/door.jpg) | 遮擋檢查｜第 175 幀的車門與臉部邊界 |
+| [screenshots/original.jpg](screenshots/original.jpg) | 原片對照｜第 130 幀的布魯斯正面特寫 |
+| [screenshots/portrait.jpg](screenshots/portrait.jpg) | 換臉對照｜第 130 幀的合成正面特寫 |
+| [screenshots/profile.jpg](screenshots/profile.jpg) | 側臉檢查｜第 60 幀的雙人鏡頭 |
+| [screenshots/reply.jpg](screenshots/reply.jpg) | 回答特寫｜第 148 幀的合成台詞畫面 |
 
 ### 換臉及配音程式
 
