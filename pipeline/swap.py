@@ -1,3 +1,4 @@
+"""擷取 ArcFace 身分特徵並用 InSwapper 替換臉部。"""
 from scan import *
 import onnxruntime as ort
 from scipy.ndimage import gaussian_filter1d
