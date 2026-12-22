@@ -1,4 +1,4 @@
-"""在 pipeline/work 中執行。僅使用本機提供的影片及指定模型。"""
+"""解碼原音軌並讀取換臉模型的特徵投影矩陣。"""
 from scan import *
 import onnx
 
