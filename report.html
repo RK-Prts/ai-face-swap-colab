@@ -1,8 +1,8 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI 換臉與語音生成實作報告｜I’m rich</title>
 <style>body{margin:0;background:#e9eeef;color:#162b39;font:17px/1.85 "Microsoft JhengHei",sans-serif}main{max-width:1000px;margin:auto;background:white;padding:4vw;border-top:8px solid #13766d}h1,h2{line-height:1.4}h1{font-size:clamp(27px,4vw,40px);margin:0}h2{margin-top:2em;color:#12655e;border-bottom:2px solid #bfd8d7;padding-bottom:8px}h1+h2{font-size:18px;margin-top:.9em}a{color:#086566}video,img{width:100%;border-radius:6px}blockquote{margin:1.2em 0;padding:4px 20px;background:#e8f5f3;border-left:4px solid #107268}table{width:100%;border-collapse:collapse;font-size:.94em}th{background:#142c3c;color:white;text-align:left}td,th{padding:9px 12px;border-bottom:1px solid #dbe5e8}tr:nth-child(even){background:#f1f7f6}pre{background:#162c3c;color:white;padding:1em;overflow:auto}body{overflow-wrap:anywhere}h2,h3{break-after:avoid}tr,img,pre{break-inside:avoid}@media print{body{font-size:11pt}main{padding:0}video{display:none}}</style><main><h1>AI 換臉與語音生成實作報告｜「I’m rich」10 秒短片</h1>
 <h2><strong>組員:11325033 蔡慶陞、11325035 劉晉維</strong></h2>
-<p><strong><a href="results/AI-Musk-10s.mp4">▶ 觀看或下載 1080p 成果影片</a></strong>　·　<a href="results/README.md">實驗數據與截圖</a>　·　<a href="face_swap_colab.ipynb">Colab 驗證筆記本</a>　·　<a href="pipeline/README.md">製作程式</a>　·　<a href="#檔案說明">逐檔用途</a></p>
-<video controls playsinline preload="metadata" poster="results/reply.jpg" src="results/AI-Musk-10s.mp4"></video>
+<p><strong><a href="results/AI-Musk-10s.mp4">▶ 觀看或下載 1080p 成果影片</a></strong>　·　<a href="results/README.md">實驗數據</a>　·　<a href="screenshots/README.md">成果截圖</a>　·　<a href="face_swap_colab.ipynb">Colab 驗證筆記本</a>　·　<a href="pipeline/README.md">製作程式</a>　·　<a href="#檔案說明">逐檔用途</a></p>
+<video controls playsinline preload="metadata" poster="screenshots/reply.jpg" src="results/AI-Musk-10s.mp4"></video>
 <blockquote>
 <p><strong>AI 合成示範</strong>　我們將《正義聯盟》片段中布魯斯的臉換成馬斯克的樣貌，並以參考聲音合成「I’m rich」。這句台詞來自電影，馬斯克在參考訪談中沒有說過這句話。</p>
 </blockquote>
@@ -158,8 +158,8 @@
 </thead>
 <tbody>
 <tr>
-<td><img alt="原片正面特寫" src="results/original.jpg" /></td>
-<td><img alt="合成正面特寫" src="results/portrait.jpg" /></td>
+<td><img alt="原片正面特寫" src="screenshots/original.jpg" /></td>
+<td><img alt="合成正面特寫" src="screenshots/portrait.jpg" /></td>
 </tr>
 </tbody>
 </table>
@@ -173,8 +173,8 @@
 </thead>
 <tbody>
 <tr>
-<td><img alt="側臉鏡頭" src="results/profile.jpg" /></td>
-<td><img alt="車門遮住部分臉部" src="results/door.jpg" /></td>
+<td><img alt="側臉鏡頭" src="screenshots/profile.jpg" /></td>
+<td><img alt="車門遮住部分臉部" src="screenshots/door.jpg" /></td>
 </tr>
 </tbody>
 </table>
@@ -233,39 +233,54 @@
 </tr>
 <tr>
 <td><a href="results/README.md">results/README.md</a></td>
-<td>收錄 10 秒成片、換臉前後對照及影音測試數據</td>
+<td>收錄 10 秒成片與影音測試數據</td>
 </tr>
 <tr>
 <td><a href="results/audio.csv">results/audio.csv</a></td>
 <td>比較提問、回答與引擎聲的原片及成片波形</td>
 </tr>
 <tr>
-<td><a href="results/door.jpg">results/door.jpg</a></td>
-<td>遮擋檢查｜第 175 幀的車門與臉部邊界</td>
-</tr>
-<tr>
-<td><a href="results/original.jpg">results/original.jpg</a></td>
-<td>原片對照｜第 130 幀的布魯斯正面特寫</td>
-</tr>
-<tr>
-<td><a href="results/portrait.jpg">results/portrait.jpg</a></td>
-<td>換臉對照｜第 130 幀的合成正面特寫</td>
-</tr>
-<tr>
-<td><a href="results/profile.jpg">results/profile.jpg</a></td>
-<td>側臉檢查｜第 60 幀的雙人鏡頭</td>
-</tr>
-<tr>
 <td><a href="results/regions.csv">results/regions.csv</a></td>
 <td>記錄 44 幀雙人特寫的區域平均絕對差</td>
 </tr>
 <tr>
-<td><a href="results/reply.jpg">results/reply.jpg</a></td>
-<td>回答特寫｜第 148 幀的合成台詞畫面</td>
-</tr>
-<tr>
 <td><a href="results/validation.json">results/validation.json</a></td>
 <td>記錄影片尺寸、影格數、影音長度與檔案雜湊</td>
+</tr>
+</tbody>
+</table>
+<h3>成果截圖</h3>
+<table>
+<thead>
+<tr>
+<th>檔案</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="screenshots/README.md">screenshots/README.md</a></td>
+<td>對照原片與合成畫面，檢視側臉、回答及車門遮擋</td>
+</tr>
+<tr>
+<td><a href="screenshots/door.jpg">screenshots/door.jpg</a></td>
+<td>遮擋檢查｜第 175 幀的車門與臉部邊界</td>
+</tr>
+<tr>
+<td><a href="screenshots/original.jpg">screenshots/original.jpg</a></td>
+<td>原片對照｜第 130 幀的布魯斯正面特寫</td>
+</tr>
+<tr>
+<td><a href="screenshots/portrait.jpg">screenshots/portrait.jpg</a></td>
+<td>換臉對照｜第 130 幀的合成正面特寫</td>
+</tr>
+<tr>
+<td><a href="screenshots/profile.jpg">screenshots/profile.jpg</a></td>
+<td>側臉檢查｜第 60 幀的雙人鏡頭</td>
+</tr>
+<tr>
+<td><a href="screenshots/reply.jpg">screenshots/reply.jpg</a></td>
+<td>回答特寫｜第 148 幀的合成台詞畫面</td>
 </tr>
 </tbody>
 </table>
