@@ -1,3 +1,4 @@
+"""選取正面特寫影格並儲存修復結果。"""
 from enh import *
 from pathlib import Path
 for i in [*range(116,166,2),165]:
